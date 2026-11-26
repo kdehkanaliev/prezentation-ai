@@ -15,3 +15,6 @@ process.env.CROSSREF_API_URL = 'https://api.crossref.org';
 process.env.RESEARCH_TIMEOUT_MS = '5000';
 process.env.RESEARCH_DEFAULT_LIMIT = '20';
 process.env.RESEARCH_MAX_LIMIT = '100';
+process.env.OPENAI_API_KEY = 'test-openai-key';
+process.env.OPENAI_MODEL = 'test-model';
+process.env.CONTENT_TIMEOUT_MS = '5000';

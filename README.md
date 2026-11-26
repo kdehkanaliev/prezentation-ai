@@ -9,13 +9,15 @@
 
 ## Models
 
-`User`, `Session`, `Project`, `ResearchJob`, `Source`, `Evidence`, `Outline`, `Section`, `Citation`, `AiGeneration`, and `Document`.
+`User`, `Session`, `Project`, `ResearchJob`, `Source`, `SourceContent`, `ExtractionJob`, `Evidence`, `Outline`, `Section`, `Citation`, `AiGeneration`, and `Document`.
 
 ## Relationships
 
 - `User -> Project`: one-to-many.
-- `Project -> ResearchJob`, `Source`, `Outline`, `Section`, `AiGeneration`, `Document`: one-to-many.
+- `Project -> ResearchJob`, `Source`, `ExtractionJob`, `Outline`, `Section`, `AiGeneration`, `Document`: one-to-many.
 - `Source -> Evidence`: one-to-many.
+- `Source -> SourceContent`: one-to-one content cache.
+- `Source -> ExtractionJob` and `ExtractionJob -> Evidence`: one-to-many.
 - `Section -> Section`: self-relation through nullable `parentId` for nested sections.
 - `Citation` belongs to a `Section` and a `Source`; it optionally points to `Evidence`.
 
@@ -87,7 +89,43 @@ The MVP queries the official OpenAlex and Crossref APIs. Results are normalized,
 
 Environment variables: `OPENALEX_API_URL`, `OPENALEX_API_KEY`, `OPENALEX_MAILTO`, `CROSSREF_API_URL`, `CROSSREF_MAILTO`, `RESEARCH_TIMEOUT_MS`, `RESEARCH_DEFAULT_LIMIT`, and `RESEARCH_MAX_LIMIT`.
 
-Lex.uz, Stat.uz, LLM enrichment, evidence extraction, and document generation are not part of this MVP.
+Lex.uz and Stat.uz are not queried. The backend does not bypass paywalls or authentication and does not generate downloadable documents.
+
+## Content retrieval
+
+Content retrieval is project-scoped and cached in `SourceContent`. It prefers OpenAlex OA locations, then Crossref links/abstracts, optional Unpaywall (when `UNPAYWALL_EMAIL` is set), and finally the DOI URL. PDFs are parsed with `pdf-parse`; HTML and text are converted to readable text with `cheerio`. Robots directives are honored with a conservative parser, unsupported or inaccessible sources are not fetched, and the retrieval status is persisted as `FULL_TEXT`, `ABSTRACT_ONLY`, `METADATA_ONLY`, or `UNAVAILABLE`.
+
+Environment variables: `UNPAYWALL_API_URL`, `UNPAYWALL_EMAIL`, `CONTENT_TIMEOUT_MS`, `CONTENT_MAX_BYTES`, `CONTENT_MIN_CHARS`, and `CONTENT_USER_AGENT`.
+
+## Evidence extraction and validation
+
+All evidence routes require `Authorization: Bearer <accessToken>`, verify project and source ownership, and return `404` for cross-user identifiers.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/projects/:projectId/sources/:sourceId/evidence/extract` | Retrieves content, chunks it, extracts evidence with the AI provider, validates every excerpt against the source text, and saves only traceable evidence. |
+| `GET` | `/projects/:projectId/sources/:sourceId/evidence` | Lists evidence for a source with pagination, verification/validation status, evidence type, and confidence filters. |
+| `GET` | `/projects/:projectId/evidence/:evidenceId` | Returns one owned evidence record. |
+| `POST` | `/projects/:projectId/evidence/:evidenceId/validate` | Deterministically checks exact/normalized traceability and page/section references, then asks the AI provider for support assessment before assigning a validation status. |
+| `POST` | `/projects/:projectId/evidence/validate-all` | Validates pending or revalidation-requested evidence for a project. |
+
+Extraction options: `maxChunks` (1-50), `minConfidence` (0-1), `includeAbstracts`, `reextract`, and `language`. Every AI response is validated against a strict JSON schema and zod schema; malformed responses are never persisted. Quotes, statistics, page numbers, and section titles that cannot be traced to retrieved content are rejected or nulled. `AiGeneration` records provider, model, token usage, estimated cost, status, task type, and prompt version. Internal prompts, API keys, and raw provider errors are never returned to clients.
+
+Validation statuses are `PENDING`, `SUPPORTED`, `PARTIALLY_SUPPORTED`, `UNSUPPORTED`, and `NEEDS_REVIEW`. An LLM claim alone never marks evidence as supported, and extracting evidence never marks the source as verified. Source metadata verification remains a separate workflow.
+
+## Academic content generation
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/projects/:projectId/generate` | Generates a versioned outline, sections, and source-linked citations from validated project evidence. |
+
+Body: `topic`, `subject`, `language`, `projectType`, `desiredLength` (500-10000), `academicLevel`, optional `instructions`, `citationStyle`, and `maxSections` (3-12). Unsupported evidence is excluded; partially supported and review-needed evidence is included only as a warning. When no usable evidence exists, the response explicitly reports `insufficientEvidence` and does not present the output as completed research. Citations are accepted only when they link to real evidence and sources in the same project.
+
+Generation uses separate versioned prompts for outline and section content. Sections support nested `parentId` relationships. If the AI provider is unavailable, section generation falls back to a safe outline-derived placeholder, while outline failure returns a generic `503`.
+
+## AI provider
+
+The provider abstraction lives behind the `AI_PROVIDER` token; only the official OpenAI chat-completions provider is implemented. Configure `AI_PROVIDER=openai`, `OPENAI_API_KEY`, optional per-task `OPENAI_MODEL_*` overrides, `AI_TIMEOUT_MS`, `AI_MAX_RETRIES`, and the two cost-per-1K-token variables. Prompt versions are tracked on evidence, jobs, and AI generations.
 
 ## Setup
 
@@ -111,5 +149,4 @@ npm run start
 
 `DATABASE_URL` must point to a PostgreSQL database. The generated Prisma Client is written to `src/generated/prisma` and is intentionally gitignored; regenerate it after every schema change.
 
-Run `npm test` for the auth, projects, and research unit/e2e suites. They mock Prisma with in-memory repositories and external research APIs with mocked HTTP responses, so they do not require PostgreSQL or live external APIs.
-# prezentation-ai
+Run `npm test` for the auth, projects, research, content retrieval, evidence validation, extraction, generation, and e2e suites. They mock Prisma with in-memory repositories and external research/content/AI APIs, so they do not require PostgreSQL, OpenAI, or live external APIs.

@@ -1,4 +1,4 @@
-import { SourceContentStatus } from '../generated/prisma/enums';
+import { SourceContentStatus } from '../../generated/prisma/enums';
 
 export interface ContentPage {
   pageNumber: number;

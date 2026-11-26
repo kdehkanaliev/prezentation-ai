@@ -1,5 +1,5 @@
-import { AiConfig } from './ai.config';
-import { AiTokenUsage } from './interfaces/ai-provider.interface';
+import { AiConfig } from '../ai.config';
+import { AiTokenUsage } from '../interfaces/ai-provider.interface';
 
 export function estimateAiCost(
   usage: AiTokenUsage,

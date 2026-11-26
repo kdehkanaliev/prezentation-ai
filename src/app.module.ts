@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { EvidenceModule } from './evidence/evidence.module';
+import { GenerationModule } from './generation/generation.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjectsModule } from './projects/projects.module';
 import { ResearchModule } from './research/research.module';
@@ -25,6 +27,8 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     ProjectsModule,
     ResearchModule,
+    EvidenceModule,
+    GenerationModule,
     AuthModule,
   ],
   providers: [

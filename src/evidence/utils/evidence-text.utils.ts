@@ -30,6 +30,59 @@ function tokenize(value: string): string[] {
   return normalizeEvidenceText(value).match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
+export function recoverExactExcerpt(
+  excerpt: string,
+  content: string,
+): string | null {
+  const directIndex = content.indexOf(excerpt);
+
+  if (directIndex >= 0) {
+    return excerpt;
+  }
+
+  const excerptTokens = excerpt
+    .trim()
+    .split(/\s+/)
+    .map((token) => normalizeEvidenceText(token))
+    .filter(Boolean);
+
+  if (excerptTokens.length === 0) {
+    return null;
+  }
+
+  const tokenPattern = /\S+/g;
+  const contentTokens: Array<{ value: string; start: number; end: number }> = [];
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenPattern.exec(content)) !== null) {
+    contentTokens.push({
+      value: normalizeEvidenceText(match[0]),
+      start: match.index,
+      end: match.index + match[0].length,
+    });
+  }
+
+  for (let start = 0; start <= contentTokens.length - excerptTokens.length; start += 1) {
+    let matches = true;
+
+    for (let offset = 0; offset < excerptTokens.length; offset += 1) {
+      if (contentTokens[start + offset].value !== excerptTokens[offset]) {
+        matches = false;
+        break;
+      }
+    }
+
+    if (matches) {
+      return content.slice(
+        contentTokens[start].start,
+        contentTokens[start + excerptTokens.length - 1].end,
+      );
+    }
+  }
+
+  return null;
+}
+
 export function excerptSimilarity(excerpt: string, content: string): number {
   if (containsExactExcerpt(excerpt, content)) {
     return 1;
