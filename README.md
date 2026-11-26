@@ -19,7 +19,7 @@
 - `Section -> Section`: self-relation through nullable `parentId` for nested sections.
 - `Citation` belongs to a `Section` and a `Source`; it optionally points to `Evidence`.
 
-## Deletion policy
+## Deletion policy.
 
 Academic content is protected from accidental deletion:
 

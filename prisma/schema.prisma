@@ -1,0 +1,434 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ProjectType {
+  INDEPENDENT_WORK
+  PRESENTATION
+  RESEARCH_PAPER
+}
+
+enum ProjectStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+enum ResearchJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum SourceType {
+  SCIENTIFIC_PAPER
+  OFFICIAL_DOCUMENT
+  STATISTICS
+  BOOK
+  WEBSITE
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  REJECTED
+}
+
+enum SourceContentStatus {
+  FULL_TEXT
+  ABSTRACT_ONLY
+  METADATA_ONLY
+  UNAVAILABLE
+}
+
+enum EvidenceType {
+  CLAIM
+  FACT
+  STATISTIC
+  FINDING
+  DEFINITION
+  ARGUMENT
+  QUOTATION
+}
+
+enum EvidenceValidationStatus {
+  PENDING
+  SUPPORTED
+  PARTIALLY_SUPPORTED
+  UNSUPPORTED
+  NEEDS_REVIEW
+}
+
+enum ExtractionJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum CitationStyle {
+  APA
+  MLA
+  CHICAGO
+  IEEE
+  HARVARD
+}
+
+enum AiTaskType {
+  RESEARCH
+  EVIDENCE_EXTRACTION
+  EVIDENCE_VALIDATION
+  OUTLINE
+  SECTION_CONTENT
+  CITATION
+  DOCUMENT
+}
+
+enum AiGenerationStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum DocumentFormat {
+  DOCX
+  PPTX
+  PDF
+}
+
+enum DocumentStatus {
+  PENDING
+  GENERATING
+  READY
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  fullName     String   @db.VarChar(255)
+  email        String   @unique @db.VarChar(320)
+  passwordHash String   @db.Text
+  role         UserRole @default(USER)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  projects Project[]
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  hashedToken String    @unique @db.VarChar(64)
+  expiresAt   DateTime  @db.Timestamptz(6)
+  revokedAt   DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Project {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
+  title       String        @db.VarChar(255)
+  topic       String        @db.Text
+  subject     String        @db.VarChar(255)
+  language    String        @db.VarChar(35)
+  projectType ProjectType
+  status      ProjectStatus @default(DRAFT)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(6)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  researchJobs   ResearchJob[]
+  sources        Source[]
+  outlines       Outline[]
+  sections       Section[]
+  aiGenerations  AiGeneration[]
+  documents      Document[]
+  extractionJobs ExtractionJob[]
+
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, projectType])
+  @@index([createdAt])
+  @@map("projects")
+}
+
+model ResearchJob {
+  id             String            @id @default(uuid()) @db.Uuid
+  projectId      String            @db.Uuid
+  status         ResearchJobStatus @default(PENDING)
+  progress       Int               @default(0) @db.SmallInt
+  searchQuery    String            @db.Text
+  resultLimit    Int?              @db.SmallInt
+  foundCount     Int               @default(0) @db.SmallInt
+  validatedCount Int               @default(0) @db.SmallInt
+  savedCount     Int               @default(0) @db.SmallInt
+  errors         Json?
+  startedAt      DateTime?         @db.Timestamptz(6)
+  completedAt    DateTime?         @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(6)
+
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  sources Source[]
+
+  @@index([projectId])
+  @@index([status])
+  @@index([projectId, status])
+  @@index([createdAt])
+  @@map("research_jobs")
+}
+
+model Source {
+  id                 String               @id @default(uuid()) @db.Uuid
+  projectId          String               @db.Uuid
+  researchJobId      String?              @db.Uuid
+  title              String               @db.Text
+  url                String               @db.Text
+  urlNormalized      String?              @db.VarChar(2048)
+  doi                String?              @db.VarChar(255)
+  author             String?              @db.VarChar(255)
+  authors            String[]             @default([])
+  abstract           String?              @db.Text
+  publisher          String?              @db.VarChar(255)
+  sourceName         String?              @db.VarChar(255)
+  provider           String               @default("MANUAL") @db.VarChar(50)
+  externalId         String?              @db.VarChar(255)
+  rawMetadata        Json?
+  publishedAt        DateTime?            @db.Date
+  sourceType         SourceType
+  credibilityScore   Float?               @db.DoublePrecision
+  verificationStatus VerificationStatus   @default(UNVERIFIED)
+  retrievalStatus    SourceContentStatus  @default(METADATA_ONLY)
+  contentType        SourceContentStatus?
+  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
+
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  researchJob    ResearchJob?    @relation(fields: [researchJobId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  content        SourceContent?
+  evidence       Evidence[]
+  citations      Citation[]
+  extractionJobs ExtractionJob[]
+
+  @@index([projectId])
+  @@index([projectId, sourceType])
+  @@index([projectId, verificationStatus])
+  @@index([projectId, retrievalStatus])
+  @@index([projectId, doi])
+  @@index([projectId, urlNormalized])
+  @@index([projectId, provider])
+  @@index([provider, externalId])
+  @@index([researchJobId])
+  @@index([url])
+  @@map("sources")
+}
+
+model Evidence {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  sourceId              String                   @db.Uuid
+  extractionJobId       String?                  @db.Uuid
+  claim                 String                   @db.Text
+  extractedText         String                   @db.Text
+  extractedTextHash     String?                  @db.VarChar(64)
+  pageNumber            Int?
+  sectionTitle          String?                  @db.VarChar(500)
+  evidenceType          EvidenceType?
+  confidence            Float?                   @db.DoublePrecision
+  chunkIndex            Int?
+  promptVersion         String?                  @db.VarChar(50)
+  metadata              Json?
+  verificationStatus    VerificationStatus       @default(UNVERIFIED)
+  validationStatus      EvidenceValidationStatus @default(PENDING)
+  validationExplanation String?                  @db.Text
+  validationMetadata    Json?
+  validatedAt           DateTime?                @db.Timestamptz(6)
+  createdAt             DateTime                 @default(now()) @db.Timestamptz(6)
+
+  source        Source         @relation(fields: [sourceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  extractionJob ExtractionJob? @relation(fields: [extractionJobId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  citations     Citation[]
+
+  @@index([sourceId])
+  @@index([sourceId, verificationStatus])
+  @@index([sourceId, validationStatus])
+  @@index([sourceId, extractedTextHash])
+  @@index([extractionJobId])
+  @@index([createdAt])
+  @@map("evidence")
+}
+
+model SourceContent {
+  id              String               @id @default(uuid()) @db.Uuid
+  sourceId        String               @unique @db.Uuid
+  retrievalStatus SourceContentStatus
+  contentType     SourceContentStatus?
+  content         String?              @db.Text
+  contentUrl      String?              @db.Text
+  license         String?              @db.VarChar(255)
+  provider        String?              @db.VarChar(50)
+  pages           Json?
+  errorMessage    String?              @db.Text
+  fetchedAt       DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(6)
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([retrievalStatus])
+  @@index([contentType])
+  @@index([fetchedAt])
+  @@map("source_contents")
+}
+
+model ExtractionJob {
+  id            String              @id @default(uuid()) @db.Uuid
+  projectId     String              @db.Uuid
+  sourceId      String              @db.Uuid
+  status        ExtractionJobStatus @default(PENDING)
+  progress      Int                 @default(0) @db.SmallInt
+  settings      Json?
+  evidenceCount Int                 @default(0)
+  errorMessage  String?             @db.Text
+  promptVersion String?             @db.VarChar(50)
+  model         String?             @db.VarChar(100)
+  startedAt     DateTime?           @db.Timestamptz(6)
+  completedAt   DateTime?           @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(6)
+
+  project  Project    @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  source   Source     @relation(fields: [sourceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  evidence Evidence[]
+
+  @@index([projectId])
+  @@index([projectId, sourceId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("extraction_jobs")
+}
+
+model Outline {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  content   Json     @db.JsonB
+  version   Int
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([projectId, version])
+  @@index([projectId])
+  @@index([createdAt])
+  @@map("outlines")
+}
+
+model Section {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  parentId  String?  @db.Uuid
+  title     String   @db.VarChar(500)
+  content   String   @db.Text
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  parent    Section?   @relation("SectionChildren", fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  children  Section[]  @relation("SectionChildren")
+  citations Citation[]
+
+  @@index([projectId])
+  @@index([parentId])
+  @@index([projectId, position])
+  @@index([projectId, parentId, position])
+  @@map("sections")
+}
+
+model Citation {
+  id            String        @id @default(uuid()) @db.Uuid
+  sectionId     String        @db.Uuid
+  sourceId      String        @db.Uuid
+  evidenceId    String?       @db.Uuid
+  quotedText    String        @db.Text
+  citationStyle CitationStyle
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
+
+  section  Section   @relation(fields: [sectionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  source   Source    @relation(fields: [sourceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  evidence Evidence? @relation(fields: [evidenceId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([sectionId])
+  @@index([sourceId])
+  @@index([evidenceId])
+  @@index([sourceId, evidenceId])
+  @@map("citations")
+}
+
+model AiGeneration {
+  id            String             @id @default(uuid()) @db.Uuid
+  projectId     String             @db.Uuid
+  provider      String             @db.VarChar(100)
+  model         String             @db.VarChar(100)
+  taskType      AiTaskType
+  inputTokens   Int                @default(0)
+  outputTokens  Int                @default(0)
+  cost          Decimal            @default(0) @db.Decimal(12, 6)
+  status        AiGenerationStatus @default(PENDING)
+  promptVersion String?            @db.VarChar(50)
+  errorMessage  String?            @db.Text
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([projectId])
+  @@index([projectId, taskType])
+  @@index([status])
+  @@index([createdAt])
+  @@map("ai_generations")
+}
+
+model Document {
+  id        String         @id @default(uuid()) @db.Uuid
+  projectId String         @db.Uuid
+  format    DocumentFormat
+  fileKey   String         @db.VarChar(512)
+  version   Int            @default(1)
+  status    DocumentStatus @default(PENDING)
+  createdAt DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([projectId, format, version])
+  @@index([projectId])
+  @@index([projectId, format])
+  @@index([status])
+  @@index([createdAt])
+  @@map("documents")
+}
