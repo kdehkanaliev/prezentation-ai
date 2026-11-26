@@ -10,6 +10,26 @@ import { ProjectsModule } from './projects/projects.module';
 import { ResearchModule } from './research/research.module';
 import { UsersModule } from './users/users.module';
 
+function readPositiveInt(
+  config: ConfigService,
+  key: string,
+  fallback: number,
+): number {
+  const raw = config.get<string>(key);
+
+  if (raw === undefined || raw.trim() === '') {
+    return fallback;
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${key} must be a positive integer`);
+  }
+
+  return value;
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -18,8 +38,8 @@ import { UsersModule } from './users/users.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => [
         {
-          ttl: Number(config.get<string>('THROTTLE_TTL', '60000')),
-          limit: Number(config.get<string>('THROTTLE_LIMIT', '100')),
+          ttl: readPositiveInt(config, 'THROTTLE_TTL', 60000),
+          limit: readPositiveInt(config, 'THROTTLE_LIMIT', 100),
         },
       ],
     }),
