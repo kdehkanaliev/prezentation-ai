@@ -42,46 +42,43 @@ function readNumber(
   return value;
 }
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 export const aiConfigProvider: Provider<AiConfig> = {
   provide: AI_CONFIG,
   inject: [ConfigService],
-  useFactory: (config: ConfigService): AiConfig => ({
-    provider: readOptional(config, 'AI_PROVIDER') ?? 'openai',
-    apiKey: readOptional(config, 'OPENAI_API_KEY'),
-    models: {
-      default: readOptional(config, 'OPENAI_MODEL') ?? 'gpt-4.1-mini',
-      extraction:
-        readOptional(config, 'OPENAI_MODEL_EXTRACTION') ??
-        readOptional(config, 'OPENAI_MODEL') ??
-        'gpt-4.1-mini',
-      validation:
-        readOptional(config, 'OPENAI_MODEL_VALIDATION') ??
-        readOptional(config, 'OPENAI_MODEL') ??
-        'gpt-4.1-mini',
-      outline:
-        readOptional(config, 'OPENAI_MODEL_OUTLINE') ??
-        readOptional(config, 'OPENAI_MODEL') ??
-        'gpt-4.1-mini',
-      section:
-        readOptional(config, 'OPENAI_MODEL_SECTION') ??
-        readOptional(config, 'OPENAI_MODEL') ??
-        'gpt-4.1-mini',
-    },
-    timeoutMs: readNumber(config, 'AI_TIMEOUT_MS', 30000, 1000, 120000),
-    maxRetries: Math.floor(readNumber(config, 'AI_MAX_RETRIES', 2, 0, 5)),
-    inputCostPer1kTokens: readNumber(
-      config,
-      'AI_INPUT_COST_PER_1K_TOKENS',
-      0.0004,
-      0,
-      100,
-    ),
-    outputCostPer1kTokens: readNumber(
-      config,
-      'AI_OUTPUT_COST_PER_1K_TOKENS',
-      0.0016,
-      0,
-      100,
-    ),
-  }),
+  useFactory: (config: ConfigService): AiConfig => {
+    const defaultModel =
+      readOptional(config, 'GEMINI_MODEL') ?? DEFAULT_GEMINI_MODEL;
+
+    return {
+      provider: readOptional(config, 'AI_PROVIDER') ?? 'gemini',
+      apiKey: readOptional(config, 'GEMINI_API_KEY'),
+      models: {
+        default: defaultModel,
+        extraction:
+          readOptional(config, 'GEMINI_MODEL_EXTRACTION') ?? defaultModel,
+        validation:
+          readOptional(config, 'GEMINI_MODEL_VALIDATION') ?? defaultModel,
+        outline: readOptional(config, 'GEMINI_MODEL_OUTLINE') ?? defaultModel,
+        section: readOptional(config, 'GEMINI_MODEL_SECTION') ?? defaultModel,
+      },
+      timeoutMs: readNumber(config, 'AI_TIMEOUT_MS', 30000, 1000, 120000),
+      maxRetries: Math.floor(readNumber(config, 'AI_MAX_RETRIES', 2, 0, 5)),
+      inputCostPer1kTokens: readNumber(
+        config,
+        'AI_INPUT_COST_PER_1K_TOKENS',
+        0,
+        0,
+        100,
+      ),
+      outputCostPer1kTokens: readNumber(
+        config,
+        'AI_OUTPUT_COST_PER_1K_TOKENS',
+        0,
+        0,
+        100,
+      ),
+    };
+  },
 };

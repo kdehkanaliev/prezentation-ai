@@ -125,7 +125,7 @@ Generation uses separate versioned prompts for outline and section content. Sect
 
 ## AI provider
 
-The provider abstraction lives behind the `AI_PROVIDER` token; only the official OpenAI chat-completions provider is implemented. Configure `AI_PROVIDER=openai`, `OPENAI_API_KEY`, optional per-task `OPENAI_MODEL_*` overrides, `AI_TIMEOUT_MS`, `AI_MAX_RETRIES`, and the two cost-per-1K-token variables. Prompt versions are tracked on evidence, jobs, and AI generations.
+The provider abstraction lives behind the `AI_PROVIDER` token; only the official Google Gemini provider is implemented through the `@google/genai` SDK. Configure `AI_PROVIDER=gemini`, `GEMINI_API_KEY`, and `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). Optional `GEMINI_MODEL_EXTRACTION`, `GEMINI_MODEL_VALIDATION`, `GEMINI_MODEL_OUTLINE`, and `GEMINI_MODEL_SECTION` values override the model per task. `AI_TIMEOUT_MS` and `AI_MAX_RETRIES` control request timeouts and transient retries. Set `AI_INPUT_COST_PER_1K_TOKENS` and `AI_OUTPUT_COST_PER_1K_TOKENS` to the current pricing of the selected model; they default to `0` so no cost is invented. Structured outputs use Gemini's JSON-schema response format, and every AI response is still validated with the existing strict zod schemas. Prompt versions are tracked on evidence, jobs, and AI generations. API keys and raw provider errors are never returned to clients.
 
 ## Setup
 
@@ -149,4 +149,4 @@ npm run start
 
 `DATABASE_URL` must point to a PostgreSQL database. The generated Prisma Client is written to `src/generated/prisma` and is intentionally gitignored; regenerate it after every schema change.
 
-Run `npm test` for the auth, projects, research, content retrieval, evidence validation, extraction, generation, and e2e suites. They mock Prisma with in-memory repositories and external research/content/AI APIs, so they do not require PostgreSQL, OpenAI, or live external APIs.
+Run `npm test` for the auth, projects, research, content retrieval, evidence validation, extraction, Gemini provider, generation, and e2e suites. They mock Prisma with in-memory repositories and the Gemini SDK, so they do not require PostgreSQL, a Gemini API key, or live external APIs.

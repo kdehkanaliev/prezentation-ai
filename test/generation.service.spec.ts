@@ -17,7 +17,7 @@ const SOURCE_ID = randomUUID();
 const EVIDENCE_ID = randomUUID();
 
 const config: AiConfig = {
-  provider: 'openai',
+  provider: 'gemini',
   apiKey: 'test',
   models: {
     default: 'test-model',
@@ -50,7 +50,7 @@ function aiResult(data: unknown) {
   return {
     data,
     usage: { inputTokens: 100, outputTokens: 50 },
-    provider: 'openai',
+    provider: 'gemini',
     model: 'test-model',
   };
 }
@@ -117,7 +117,7 @@ describe('GenerationService (unit)', () => {
         Array.isArray(argument) ? Promise.all(argument) : argument(prisma),
       ),
     };
-    ai = { providerName: 'openai', generateStructured: jest.fn() };
+    ai = { providerName: 'gemini', generateStructured: jest.fn() };
   });
 
   function service(): GenerationService {
@@ -255,6 +255,9 @@ describe('GenerationService (unit)', () => {
 
     expect(result.summary.insufficientEvidence).toBe(true);
     expect(result.summary.citationsCreated).toBe(0);
+    expect(result.summary.evidenceUsed).toBe(0);
+    expect(citations).toHaveLength(0);
+    expect(result.sections.every((section) => section.content.includes('Supported evidence is insufficient'))).toBe(true);
     expect(result.summary.warnings.join(' ')).toContain('insufficient');
     expect(ai.generateStructured).toHaveBeenCalledTimes(1);
   });

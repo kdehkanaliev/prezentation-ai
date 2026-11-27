@@ -17,7 +17,7 @@ const SOURCE_ID = 'source-1';
 const CONTENT = 'Introduction. Method. Results show a 25% increase in yield under treatment. Discussion follows.';
 
 const config: AiConfig = {
-  provider: 'openai',
+  provider: 'gemini',
   apiKey: 'test',
   models: {
     default: 'test-model',
@@ -45,7 +45,7 @@ function aiResult(data: unknown) {
   return {
     data,
     usage: { inputTokens: 100, outputTokens: 50 },
-    provider: 'openai',
+    provider: 'gemini',
     model: 'test-model',
   };
 }
@@ -117,7 +117,7 @@ describe('EvidenceExtractionService (unit)', () => {
         errorMessage: null,
       })),
     };
-    ai = { providerName: 'openai', generateStructured: jest.fn() };
+    ai = { providerName: 'gemini', generateStructured: jest.fn() };
   });
 
   it('saves validated exact excerpts, deduplicates, and tracks token cost', async () => {

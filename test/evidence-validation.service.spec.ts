@@ -16,7 +16,7 @@ const CONTENT =
   'Introduction. Results section. The treatment increased yield by 25 percent. Discussion follows.';
 
 const config: AiConfig = {
-  provider: 'openai',
+  provider: 'gemini',
   apiKey: 'test',
   models: {
     default: 'test-model',
@@ -77,7 +77,7 @@ describe('EvidenceValidationService (unit)', () => {
       })),
     };
     ai = {
-      providerName: 'openai',
+      providerName: 'gemini',
       generateStructured: jest.fn(async () => ({
         data: {
           assessment: 'SUPPORTED',
@@ -85,7 +85,7 @@ describe('EvidenceValidationService (unit)', () => {
           confidence: 0.92,
         },
         usage: { inputTokens: 200, outputTokens: 80 },
-        provider: 'openai',
+        provider: 'gemini',
         model: 'test-model',
       })),
     };
@@ -127,7 +127,7 @@ describe('EvidenceValidationService (unit)', () => {
         confidence: 0.88,
       },
       usage: { inputTokens: 200, outputTokens: 80 },
-      provider: 'openai',
+      provider: 'gemini',
       model: 'test-model',
     });
 

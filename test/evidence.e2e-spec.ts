@@ -355,7 +355,7 @@ describe('Evidence and generation (e2e)', () => {
     jest.clearAllMocks();
 
     const fakeAiProvider = {
-      name: 'openai',
+      name: 'gemini',
       generateStructured: jest.fn(async ({ schemaName }: any) => {
         const usage = { inputTokens: 10, outputTokens: 5 };
 
@@ -375,7 +375,7 @@ describe('Evidence and generation (e2e)', () => {
               ],
             },
             usage,
-            provider: 'openai',
+            provider: 'gemini',
             model: 'test-model',
           });
         }
@@ -388,7 +388,7 @@ describe('Evidence and generation (e2e)', () => {
               confidence: 0.95,
             },
             usage,
-            provider: 'openai',
+            provider: 'gemini',
             model: 'test-model',
           });
         }
@@ -414,7 +414,7 @@ describe('Evidence and generation (e2e)', () => {
               note: null,
             },
             usage,
-            provider: 'openai',
+            provider: 'gemini',
             model: 'test-model',
           });
         }
@@ -436,7 +436,7 @@ describe('Evidence and generation (e2e)', () => {
               warnings: [],
             },
             usage,
-            provider: 'openai',
+            provider: 'gemini',
             model: 'test-model',
           });
         }

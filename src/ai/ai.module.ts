@@ -3,17 +3,19 @@ import { AiConfig, aiConfigProvider } from './ai.config';
 import { AiService } from './ai.service';
 import { AI_CONFIG, AI_PROVIDER } from './constants';
 import { AiProvider } from './interfaces/ai-provider.interface';
-import { OpenAiProvider } from './providers/openai.provider';
+import { GeminiProvider } from './providers/gemini.provider';
 
 const aiProviderProvider: Provider<AiProvider> = {
   provide: AI_PROVIDER,
   inject: [AI_CONFIG],
   useFactory: (config: AiConfig): AiProvider => {
-    if (config.provider !== 'openai') {
-      throw new Error(`Unsupported AI provider: ${config.provider}`);
+    if (config.provider !== 'gemini') {
+      throw new Error(
+        `Unsupported AI provider: ${config.provider}. Set AI_PROVIDER=gemini.`,
+      );
     }
 
-    return new OpenAiProvider(config);
+    return new GeminiProvider(config);
   },
 };
 
