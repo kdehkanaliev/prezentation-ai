@@ -139,11 +139,11 @@ npm run build
 
 Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different random values of at least 32 characters (for example, from `openssl rand -hex 32`). `BCRYPT_ROUNDS` must be between 10 and 15 outside tests; the default is 12.
 
-For production:
+For production, Railway builds with `npm run build`, runs `npm run prisma:migrate:deploy` as the pre-deploy command, and then starts the app with `npm run start`. The equivalent manual sequence is:
 
 ```bash
-npm run prisma:migrate:deploy
 npm run build
+npm run prisma:migrate:deploy
 npm run start
 ```
 

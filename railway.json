@@ -1,0 +1,10 @@
+{
+  "$schema": "railway.com/railway.schema.json",
+  "build": {
+    "buildCommand": "npm run build"
+  },
+  "deploy": {
+    "preDeployCommand": ["npm run prisma:migrate:deploy"],
+    "startCommand": "npm run start"
+  }
+}
